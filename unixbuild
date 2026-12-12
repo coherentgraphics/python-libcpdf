@@ -1,15 +1,14 @@
 #set -o xtrace
-#e.g /usr/local/lib
-LOCATION=/tmp
 #Make code
 cd auto; make; ./auto; cd ..
-#install
-cp ../cpdflib-source/libcpdf.so $LOCATION/
+#libpycpdf.so looks for libcpdf.so in its own directory, so keep them together
+cp ../cpdflib-source/libcpdf.so .
 #Builds libpycpdf.o
 cc -c -Wall -Wno-return-type -Werror -fpic libpycpdf.c
 #Builds libpycpdf.so
-cc -shared -o libpycpdf.so libpycpdf.o -L$LOCATION -lcpdf
-#Tell OS X where libpycpdf.so will find libcpdf.so
 if [[ $(uname) == 'Darwin' ]]; then
-  install_name_tool -change libcpdf.so $LOCATION/libcpdf.so libpycpdf.so   
+  cc -shared -o libpycpdf.so libpycpdf.o -L. -lcpdf
+  install_name_tool -change libcpdf.so @loader_path/libcpdf.so libpycpdf.so
+else
+  cc -shared -o libpycpdf.so libpycpdf.o -L. -lcpdf -Wl,-rpath,'$ORIGIN'
 fi

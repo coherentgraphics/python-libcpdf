@@ -1,24 +1,26 @@
 """Pycpdflib: a python interface to cpdf.
 
 Before using the library, you must load the libpycpdf and libcpdf DLLs. This is
-achieved with the pycpdflib.loadDLL function, given the filename or full path
-of the libpycpdf DLL.  On Windows, you may have to call os.add_dll_directory
-first. On MacOS, you may need to give the full path, and you may need to
-install libcpdf.so in a standard location /usr/local/lib/, or use the
-install_name_tool command to tell libpycpdf.so where to find libcpdf.so.  """
+achieved with the pycpdflib.loadDLL function, given the full path of the
+libpycpdf DLL. Keep libcpdf in the same directory as libpycpdf.  """
 
 """
 Loading the libpypcdf and libcpdf DLLs
 --------------------------------------
 
 Before using the library, you must load the ``libpycpdf`` and ``libcpdf`` DLLs.
-This is achieved with the ``pycpdflib.loadDLL`` function, given the filename or
-full path of the ``libpycpdf`` DLL.
+This is achieved with the ``pycpdflib.loadDLL`` function, given the full path
+of the ``libpycpdf`` DLL, for example:
 
-On Windows, you may have to call ``os.add_dll_directory`` first. On MacOS, you
-may need to give the full path, and you may need to install ``libcpdf.so`` in a
-standard location ``/usr/local/lib/``, or use the ``install_name_tool`` command
-to tell ``libpycpdf.so`` where to find ``libcpdf.so``.
+    pycpdflib.loadDLL('/path/to/libpycpdf.so')
+
+Keep ``libcpdf`` in the same directory as ``libpycpdf``, so that ``libpycpdf``
+can find it. On Windows, this works with Python 3.8 or later, without needing
+``os.add_dll_directory``. On macOS and Linux, it requires a ``libpycpdf`` built
+to look in its own directory (as ``unixbuild`` does, using ``@loader_path`` or
+``$ORIGIN``). Otherwise, ``libcpdf.so`` must be installed where the system
+looks for libraries: the location recorded in ``libpycpdf.so`` on macOS (see
+``otool -L``), or a directory in ``LD_LIBRARY_PATH`` on Linux.
 
 Conventions
 -----------
@@ -144,8 +146,20 @@ joinMiter joinRound joinBevel
 
 
 from ctypes import *
+import os
 import sys
-libc = None
+
+
+class _NotLoaded:
+    """Stands in for the DLL until loadDLL is called."""
+
+    def __getattr__(self, name):
+        raise CPDFError('pycpdflib.loadDLL must be called before using '
+                        'pycpdflib')
+
+
+libc = _NotLoaded()
+_dll_loaded = False
 
 # CHAPTER 0. Preliminaries
 
@@ -158,7 +172,7 @@ class Pdf:
         self.pdf = pdfnum
 
     def __del__(self):
-        if self.pdf > 0 and libc is not None:
+        if self.pdf > 0 and _dll_loaded:
             libc.pycpdf_deletePdf(self.pdf)
 
 
@@ -166,7 +180,7 @@ class Pdf:
 # Strings are passed and returned as c_char_p, buffers and arrays returned by
 # libcpdf as c_void_p, which are copied and then freed with pycpdf_free.
 _sigs = {
-    'startup': (c_int, [POINTER(POINTER(c_char))]),
+    'startup': (c_int, [c_void_p]),
     'lastError': (c_int, []),
     'lastErrorString': (c_char_p, []),
     'clearError': (None, []),
@@ -660,20 +674,34 @@ _sigs = {
 
 def loadDLL(f):
     """Load the libpycpdf DLL from a given file, and set up pycpdflib. Must be
-    called prior to using any other function in the library."""
-    global libc
-    libc = CDLL(f)
+    called prior to using any other function in the library. Calling it again
+    has no effect.
+
+    Give the full path of libpycpdf, and keep libcpdf in the same directory,
+    so that libpycpdf can find it. (On Windows, this works for any DLL with
+    Python 3.8 or later. On macOS and Linux it requires libpycpdf to have been
+    built to look in its own directory, as unixbuild does.)"""
+    global libc, _dll_loaded
+    if _dll_loaded:
+        return
+    # A path, rather than a bare name, is what makes Windows look for
+    # libcpdf.dll next to libpycpdf.dll.
+    if os.path.exists(f):
+        f = os.path.abspath(f)
+    dll = CDLL(f)
     for name, (restype, argtypes) in _sigs.items():
-        fn = getattr(libc, 'pycpdf_' + name)
+        fn = getattr(dll, 'pycpdf_' + name)
         fn.restype = restype
         fn.argtypes = argtypes
-    LP_c_char = POINTER(c_char)
-    argc = len(sys.argv)
-    argv = (LP_c_char * (argc + 1))()
-    for i, arg in enumerate(sys.argv):
-        enc_arg = arg.encode('utf-8')
-        argv[i] = create_string_buffer(enc_arg)
-    libc.pycpdf_startup(argv)
+    # libcpdf does not use the command line, but the OCaml runtime needs an
+    # argv, which it copies. On Windows, the runtime takes wide strings.
+    if sys.platform == 'win32':
+        argv = (c_wchar_p * 2)('pycpdflib', None)
+    else:
+        argv = (c_char_p * 2)(b'pycpdflib', None)
+    dll.pycpdf_startup(argv)
+    libc = dll
+    _dll_loaded = True
     checkerror()
 
 

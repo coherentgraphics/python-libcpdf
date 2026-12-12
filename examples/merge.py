@@ -1,16 +1,13 @@
 #Merge example
+import os
 import sys
 sys.path.insert(0,'..')
 import pycpdflib
 
-# DLL loading depends on your own platform. These are the author's settings.
-if sys.platform.startswith('darwin'):
-    pycpdflib.loadDLL("/Users/john/repos/python-libcpdf/libpycpdf.so")
-elif sys.platform.startswith('linux'):
-    pycpdflib.loadDLL("../libpycpdf.so")
-elif sys.platform.startswith('win32') or sys.platform.startswith('cygwin'):
-    os.add_dll_directory("C:\\\\OCaml64/home/JohnWhitington/python-libcpdf/")
-    pycpdflib.loadDLL("libpycpdf.dll")
+# Load libpycpdf by its full path. libcpdf must be in the same directory.
+dll = 'libpycpdf.dll' if sys.platform == 'win32' else 'libpycpdf.so'
+pycpdflib.loadDLL(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                               '..', dll))
 
 #We will take the input hello.pdf and repeat it three times
 mergepdf = pycpdflib.fromFile('../hello.pdf', '')

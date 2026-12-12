@@ -42,13 +42,18 @@ Loading the libpypcdf and libcpdf DLLs
 --------------------------------------
 
 Before using the library, you must load the ``libpycpdf`` and ``libcpdf`` DLLs.
-This is achieved with the ``pycpdflib.loadDLL`` function, given the filename or
-full path of the ``libpycpdf`` DLL.
+This is achieved with the ``pycpdflib.loadDLL`` function, given the full path
+of the ``libpycpdf`` DLL, for example:
 
-On Windows, you may have to call ``os.add_dll_directory`` first. On MacOS, you
-may need to give the full path, and you may need to install ``libcpdf.so`` in a
-standard location ``/usr/local/lib/``, or use the ``install_name_tool`` command
-to tell ``libpycpdf.so`` where to find ``libcpdf.so``.
+    pycpdflib.loadDLL('/path/to/libpycpdf.so')
+
+Keep ``libcpdf`` in the same directory as ``libpycpdf``, so that ``libpycpdf``
+can find it. On Windows, this works with Python 3.8 or later, without needing
+``os.add_dll_directory``. On macOS and Linux, it requires a ``libpycpdf`` built
+to look in its own directory (as ``unixbuild`` does, using ``@loader_path`` or
+``$ORIGIN``). Otherwise, ``libcpdf.so`` must be installed where the system
+looks for libraries: the location recorded in ``libpycpdf.so`` on macOS (see
+``otool -L``), or a directory in ``LD_LIBRARY_PATH`` on Linux.
 
 Conventions
 -----------
