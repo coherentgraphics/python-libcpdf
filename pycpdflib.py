@@ -147,7 +147,6 @@ joinMiter joinRound joinBevel
 
 from ctypes import *
 import os
-import sys
 
 
 class _NotLoaded:
@@ -693,13 +692,8 @@ def loadDLL(f):
         fn = getattr(dll, 'pycpdf_' + name)
         fn.restype = restype
         fn.argtypes = argtypes
-    # libcpdf does not use the command line, but the OCaml runtime needs an
-    # argv, which it copies. On Windows, the runtime takes wide strings.
-    if sys.platform == 'win32':
-        argv = (c_wchar_p * 2)('pycpdflib', None)
-    else:
-        argv = (c_char_p * 2)(b'pycpdflib', None)
-    dll.pycpdf_startup(argv)
+    # libcpdf ignores the argv given to startup.
+    dll.pycpdf_startup(None)
     libc = dll
     _dll_loaded = True
     checkerror()
@@ -3206,23 +3200,9 @@ def drawBegin():
     checkerror()
 
 
-# Data given to drawJPEGMemory since the last drawEnd.
-_drawData = []
-
-
-def _keepDrawData(pdf):
-    """Make data given to drawJPEGMemory live as long as the PDF it was drawn
-    on."""
-    global _drawData
-    if _drawData:
-        pdf._data = getattr(pdf, '_data', []) + _drawData
-        _drawData = []
-
-
 def drawEnd(pdf, r):
     """Commits the drawing to the given PDF on pages in the given range."""
     libc.pycpdf_drawEnd(pdf.pdf, range_arg(r))
-    _keepDrawData(pdf)
     checkerror()
 
 
@@ -3231,7 +3211,6 @@ def drawEndExtended(pdf, r, underneath, bates, filename):
     required when using drawSText."""
     libc.pycpdf_drawEndExtended(pdf.pdf, range_arg(r), underneath, bates,
                                 str.encode(filename))
-    _keepDrawData(pdf)
     checkerror()
 
 
@@ -3497,9 +3476,6 @@ def drawJPEGMemory(name, data):
     """
     libc.pycpdf_drawJPEGMemory(str.encode(name), data, len(data))
     checkerror()
-    # libcpdf uses the data in place, rather than copying it, so it must live
-    # as long as the PDF it is eventually drawn on. See drawEnd.
-    _drawData.append(data)
 
 
 def drawPNG(name, filename):
