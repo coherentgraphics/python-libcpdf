@@ -56,8 +56,15 @@ Conventions
 Any function may raise the exception ``CPDFError``, carrying a string describing
 the error.
 
-A 'range' is a list of integers specifying page numbers. Page numbers start at
-1. Range arguments are called `r`.
+Functions which operate on some of the pages of a document take a page range,
+called ``r``: a string such as ``"1-12,18-end"``, interpreted with respect to
+the document in question. For convenience, a list of page numbers such as
+``[1, 2, 6]`` may be given instead. The syntax is described in the PDF manual
+and in the ``pycpdflib`` module documentation. A range which refers to pages
+which do not exist in the document is an error.
+
+Functions which return lists of things return lists of numbers, strings, or
+tuples whose fields are described with each function.
 
 Text arguments and results are in UTF8. Data is of type 'bytes'.
 
@@ -119,6 +126,19 @@ Built-in values
 **Page label styles**
 
 ``decimalArabic`` ``uppercaseRoman`` ``lowercaseRoman`` ``uppercaseLetters`` ``lowercaseLetters``
+``noLabelPrefixOnly``
+
+**PDF/UA subformats**
+
+``PDFUA1`` ``PDFUA2``
+
+**Line cap types**
+
+``capButt`` ``capRound`` ``capSquare``
+
+**Line join types**
+
+``joinMiter`` ``joinRound`` ``joinBevel``
 
 Chapter 0. Preliminaries
 ------------------------
@@ -133,6 +153,9 @@ Chapter 0. Preliminaries
 .. autofunction:: version
 .. autofunction:: setFast
 .. autofunction:: setSlow
+.. autofunction:: embedStd14
+.. autofunction:: embedStd14Dir
+.. autofunction:: setProcessStructTrees
 .. autofunction:: clearError
 .. autofunction:: onExit
 
@@ -143,39 +166,35 @@ Chapter 1. Basics
 .. autofunction:: fromFileLazy
 .. autofunction:: fromMemory
 .. autofunction:: fromMemoryLazy
+.. autofunction:: enumeratePDFs
 .. autofunction:: ptOfCm
-.. autofunction:: ptOfMm 
+.. autofunction:: ptOfMm
 .. autofunction:: ptOfIn
 .. autofunction:: cmOfPt
 .. autofunction:: mmOfPt
 .. autofunction:: inOfPt
 .. autofunction:: parsePagespec
 .. autofunction:: validatePagespec
-.. autofunction:: stringOfPagespec
-.. autofunction:: blankRange
-.. autofunction:: pageRange
-.. autofunction:: all
-.. autofunction:: even
-.. autofunction:: odd
-.. autofunction:: rangeUnion
-.. autofunction:: difference
-.. autofunction:: removeDuplicates
-.. autofunction:: rangeLength
-.. autofunction:: rangeGet
-.. autofunction:: rangeAdd
-.. autofunction:: isInRange
 .. autofunction:: pages
 .. autofunction:: pagesFast
 .. autofunction:: toFile
 .. autofunction:: toFileExt
 .. autofunction:: toMemory
+.. autofunction:: toMemoryExt
+.. autofunction:: pagesFastMemory
 .. autofunction:: isEncrypted
 .. autofunction:: toFileEncrypted
 .. autofunction:: toFileEncryptedExt
+.. autofunction:: toMemoryEncrypted
+.. autofunction:: toMemoryEncryptedExt
 .. autofunction:: decryptPdf
 .. autofunction:: decryptPdfOwner
 .. autofunction:: hasPermission
 .. autofunction:: encryptionKind
+.. autofunction:: loadFont
+.. autofunction:: numberRevisions
+.. autofunction:: fromFileRevision
+.. autofunction:: setToolPath
 
 Chapter 2. Merging and Splitting
 --------------------------------
@@ -184,6 +203,7 @@ Chapter 2. Merging and Splitting
 .. autofunction:: merge
 .. autofunction:: mergeSame
 .. autofunction:: selectPages
+.. autofunction:: splitOnBookmarks
 
 Chapter 3. Pages
 ----------------
@@ -193,6 +213,7 @@ Chapter 3. Pages
 .. autofunction:: scaleToFitPaper
 .. autofunction:: scaleContents
 .. autofunction:: shiftContents
+.. autofunction:: shiftBoxes
 .. autofunction:: rotate
 .. autofunction:: rotateBy
 .. autofunction:: rotateContents
@@ -204,9 +225,13 @@ Chapter 3. Pages
 .. autofunction:: removeTrim
 .. autofunction:: removeArt
 .. autofunction:: removeBleed
-.. autofunction:: trimMarks 
+.. autofunction:: trimMarks
 .. autofunction:: showBoxes
 .. autofunction:: hardBox
+.. autofunction:: copyBox
+.. autofunction:: centerToFit
+.. autofunction:: centerToFitPaper
+.. autofunction:: stretch
 
 Chapter 4. Encryption
 ---------------------
@@ -227,21 +252,23 @@ Chapter 6. Bookmarks
 .. autofunction:: setBookmarks
 .. autofunction:: getBookmarksJSON
 .. autofunction:: setBookmarksJSON
+.. autofunction:: bookmarksOpenToLevel
 .. autofunction:: tableOfContents
 
 Chapter 7. Presentations
 ------------------------
 
-Not included in the library version.
+.. autofunction:: presentation
 
 Chapter 8. Logos, Watermarks and Stamps
 ---------------------------------------
 
 .. autofunction:: stampOn
 .. autofunction:: stampUnder
-.. autofunction:: stampExtended 
+.. autofunction:: stampExtended
 .. autofunction:: combinePages
 .. autofunction:: addText
+.. autofunction:: addRectangle
 .. autofunction:: addTextSimple
 .. autofunction:: removeText
 .. autofunction:: textWidth
@@ -254,6 +281,9 @@ Chapter 9. Multipage facilities
 .. autofunction:: twoUp
 .. autofunction:: twoUpStack
 .. autofunction:: impose
+.. autofunction:: chop
+.. autofunction:: chopH
+.. autofunction:: chopV
 .. autofunction:: padBefore
 .. autofunction:: padAfter
 .. autofunction:: padEvery
@@ -263,12 +293,22 @@ Chapter 9. Multipage facilities
 Chapter 10. Annotations
 -----------------------
 
-Not in the library version.
+.. autofunction:: annotationsJSON
+.. autofunction:: removeAnnotations
+.. autofunction:: setAnnotationsJSON
+.. autofunction:: flattenAnnotations
+.. autofunction:: copyAnnotations
+.. autofunction:: addRedactionAnnotation
 
 Chapter 11. Document Information and Metadata
 ---------------------------------------------
 
 .. autofunction:: isLinearized
+.. autofunction:: hasAcroForm
+.. autofunction:: getSubformats
+.. autofunction:: hasObjectStreams
+.. autofunction:: id1
+.. autofunction:: id2
 .. autofunction:: getVersion
 .. autofunction:: getMajorVersion
 .. autofunction:: getTitle
@@ -276,6 +316,7 @@ Chapter 11. Document Information and Metadata
 .. autofunction:: getSubject
 .. autofunction:: getKeywords
 .. autofunction:: getCreator
+.. autofunction:: getProducer
 .. autofunction:: getCreationDate
 .. autofunction:: getModificationDate
 .. autofunction:: getTitleXMP
@@ -283,6 +324,7 @@ Chapter 11. Document Information and Metadata
 .. autofunction:: getSubjectXMP
 .. autofunction:: getKeywordsXMP
 .. autofunction:: getCreatorXMP
+.. autofunction:: getProducerXMP
 .. autofunction:: getCreationDateXMP
 .. autofunction:: getModificationDateXMP
 .. autofunction:: setTitle
@@ -305,6 +347,7 @@ Chapter 11. Document Information and Metadata
 .. autofunction:: dateStringOfComponents
 .. autofunction:: getPageRotation
 .. autofunction:: hasBox
+.. autofunction:: numAnnots
 .. autofunction:: getMediaBox
 .. autofunction:: getCropBox
 .. autofunction:: getTrimBox
@@ -314,20 +357,32 @@ Chapter 11. Document Information and Metadata
 .. autofunction:: setCropBox
 .. autofunction:: setTrimBox
 .. autofunction:: setArtBox
+.. autofunction:: pageInfoJSON
 .. autofunction:: setBleedBox
 .. autofunction:: markTrapped
 .. autofunction:: markUntrapped
 .. autofunction:: markTrappedXMP
 .. autofunction:: markUntrappedXMP
 .. autofunction:: setPageLayout
+.. autofunction:: getPageLayout
 .. autofunction:: setPageMode
+.. autofunction:: getPageMode
 .. autofunction:: hideToolbar
+.. autofunction:: getHideToolbar
 .. autofunction:: hideMenubar
+.. autofunction:: getHideMenubar
 .. autofunction:: hideWindowUi
+.. autofunction:: getHideWindowUi
 .. autofunction:: fitWindow
+.. autofunction:: getFitWindow
 .. autofunction:: centerWindow
+.. autofunction:: getCenterWindow
 .. autofunction:: displayDocTitle
+.. autofunction:: getDisplayDocTitle
+.. autofunction:: nonFullScreenPageMode
+.. autofunction:: getNonFullScreenPageMode
 .. autofunction:: openAtPage
+.. autofunction:: openAtPageCustom
 .. autofunction:: setMetadataFromFile
 .. autofunction:: setMetadataFromByteArray
 .. autofunction:: getMetadata
@@ -336,7 +391,14 @@ Chapter 11. Document Information and Metadata
 .. autofunction:: setMetadataDate
 .. autofunction:: getPageLabels
 .. autofunction:: addPageLabels
+.. autofunction:: removePageLabels
 .. autofunction:: getPageLabelStringForPage
+.. autofunction:: compositionJSON
+.. autofunction:: setLanguage
+.. autofunction:: getLanguage
+.. autofunction:: removeAllMetadata
+.. autofunction:: addPageLabelsJSON
+.. autofunction:: signatureInfoJSON
 
 Chapter 12. File Attachments
 ----------------------------
@@ -345,28 +407,46 @@ Chapter 12. File Attachments
 .. autofunction:: attachFileToPage
 .. autofunction:: attachFileFromMemory
 .. autofunction:: attachFileToPageFromMemory
+.. autofunction:: removeAttachedFiles
 .. autofunction:: getAttachments
+.. autofunction:: attachFileExtended
+.. autofunction:: attachmentsJSON
+.. autofunction:: addAttachmentsJSON
 
 Chapter 13. Images
 ------------------
 
 .. autofunction:: getImageResolution
-
+.. autofunction:: imageResolutionJSON
+.. autofunction:: getImages
+.. autofunction:: imagesJSON
+.. autofunction:: extractImages
+.. autofunction:: extractSingleImage
+.. autofunction:: processImages
+.. autofunction:: rasterize
+.. autofunction:: outputImages
 
 Chapter 14. Fonts
 -----------------
 
-.. autofunction:: getFontInfo
+.. autofunction:: getFonts
+.. autofunction:: fontsJSON
 .. autofunction:: removeFonts
 .. autofunction:: copyFont
+.. autofunction:: getMissingFonts
+.. autofunction:: embedMissingFonts
+.. autofunction:: extractFontFile
+.. autofunction:: getFontTable
 
 Chapter 15. PDF and JSON
 ------------------------
 
+.. autofunction:: JSONUTF8
 .. autofunction:: outputJSON
 .. autofunction:: outputJSONMemory
 .. autofunction:: fromJSON
 .. autofunction:: fromJSONMemory
+.. autofunction:: pageContentJSON
 
 Chapter 16. Optional Content Groups
 -----------------------------------
@@ -374,6 +454,8 @@ Chapter 16. Optional Content Groups
 .. autofunction:: getOCGList
 .. autofunction:: OCGRename
 .. autofunction:: OCGOrderAll
+.. autofunction:: OCGRemove
+.. autofunction:: OCGReplace
 .. autofunction:: OCGCoalesce
 
 Chapter 17. Making New PDFs
@@ -382,9 +464,83 @@ Chapter 17. Making New PDFs
 .. autofunction:: blankDocument
 .. autofunction:: blankDocumentPaper
 .. autofunction:: textToPDF
+.. autofunction:: textToPDFMemory
 .. autofunction:: textToPDFPaper
+.. autofunction:: textToPDFPaperMemory
+.. autofunction:: fromPNG
+.. autofunction:: fromPNGMemory
+.. autofunction:: fromJPEG
+.. autofunction:: fromJPEGMemory
+.. autofunction:: blankDocumentPDFUA
+.. autofunction:: portfolio
 
-Chapter 18. Miscellaneous
+Chapter 18. Drawing on PDFs
+---------------------------
+
+.. autofunction:: drawBegin
+.. autofunction:: drawEnd
+.. autofunction:: drawEndExtended
+.. autofunction:: drawRect
+.. autofunction:: drawTo
+.. autofunction:: drawLine
+.. autofunction:: drawBez
+.. autofunction:: drawBez23
+.. autofunction:: drawBez13
+.. autofunction:: drawCircle
+.. autofunction:: drawStroke
+.. autofunction:: drawFill
+.. autofunction:: drawFillEo
+.. autofunction:: drawStrokeFill
+.. autofunction:: drawStrokeFillEo
+.. autofunction:: drawClose
+.. autofunction:: drawClip
+.. autofunction:: drawClipEo
+.. autofunction:: drawStrokeColGrey
+.. autofunction:: drawStrokeColRGB
+.. autofunction:: drawStrokeColCYMK
+.. autofunction:: drawFillColGrey
+.. autofunction:: drawFillColRGB
+.. autofunction:: drawFillColCYMK
+.. autofunction:: drawThick
+.. autofunction:: drawCap
+.. autofunction:: drawJoin
+.. autofunction:: drawMiter
+.. autofunction:: drawDash
+.. autofunction:: drawPush
+.. autofunction:: drawPop
+.. autofunction:: drawMatrix
+.. autofunction:: drawMTrans
+.. autofunction:: drawMRot
+.. autofunction:: drawMScale
+.. autofunction:: drawMShearX
+.. autofunction:: drawMShearY
+.. autofunction:: drawXObjBBox
+.. autofunction:: drawXObj
+.. autofunction:: drawEndXObj
+.. autofunction:: drawUse
+.. autofunction:: drawJPEG
+.. autofunction:: drawJPEGMemory
+.. autofunction:: drawPNG
+.. autofunction:: drawPNGMemory
+.. autofunction:: drawImage
+.. autofunction:: drawFillOpacity
+.. autofunction:: drawStrokeOpacity
+.. autofunction:: drawBT
+.. autofunction:: drawET
+.. autofunction:: drawFont
+.. autofunction:: drawFontSize
+.. autofunction:: drawText
+.. autofunction:: drawSText
+.. autofunction:: drawLeading
+.. autofunction:: drawCharSpace
+.. autofunction:: drawWordSpace
+.. autofunction:: drawTextScale
+.. autofunction:: drawRenderMode
+.. autofunction:: drawRise
+.. autofunction:: drawNL
+.. autofunction:: drawNewPage
+
+Chapter 19. Miscellaneous
 -------------------------
 
 .. autofunction:: draft
@@ -392,6 +548,8 @@ Chapter 18. Miscellaneous
 .. autofunction:: blackText
 .. autofunction:: blackLines
 .. autofunction:: blackFills
+.. autofunction:: revealText
+.. autofunction:: getSpotColours
 .. autofunction:: thinLines
 .. autofunction:: copyId
 .. autofunction:: removeId
@@ -403,3 +561,48 @@ Chapter 18. Miscellaneous
 .. autofunction:: replaceDictEntrySearch
 .. autofunction:: getDictEntries
 .. autofunction:: removeClipping
+.. autofunction:: removeJavaScript
+.. autofunction:: removeArticleThreads
+.. autofunction:: removePagePiece
+.. autofunction:: removeSearchIndex
+.. autofunction:: removeOutputIntents
+.. autofunction:: removeWebCapture
+.. autofunction:: removeProcsets
+.. autofunction:: removeAcroForm
+.. autofunction:: removeThumbnails
+.. autofunction:: removePageComments
+.. autofunction:: containsJavaScript
+.. autofunction:: sanitize
+.. autofunction:: removeMarkedContent
+.. autofunction:: getObjJSON
+.. autofunction:: replaceObj
+.. autofunction:: removeObj
+.. autofunction:: extractStream
+.. autofunction:: replaceStream
+
+Chapter 20. Accessibility (PDF/UA)
+----------------------------------
+
+.. autofunction:: verifyJSON
+.. autofunction:: markAs
+.. autofunction:: removeMark
+.. autofunction:: extractStructTree
+.. autofunction:: replaceStructTree
+.. autofunction:: removeStructTree
+.. autofunction:: markAsArtifact
+
+Chapter 21. Redaction
+---------------------
+
+.. autofunction:: redactReset
+.. autofunction:: redactSetSpecs
+.. autofunction:: redactSetLinkSpecs
+.. autofunction:: redactSetAppearance
+.. autofunction:: redactSetInvert
+.. autofunction:: redactSetApplyAppearance
+.. autofunction:: redactSetSanitize
+.. autofunction:: redactPages
+.. autofunction:: redactShape
+.. autofunction:: redactApply
+.. autofunction:: redactApplyType
+.. autofunction:: showBoundingBoxes

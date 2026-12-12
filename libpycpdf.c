@@ -4,13 +4,33 @@
 
 #include "cpdflibwrapper.h"
 
+/* Wrappers for libcpdf, for use with Python's ctypes. Lines of the form
+ * __AUTO ... are expanded by auto/auto.ml into simple wrappers. The rest are
+ * written by hand, mostly because they take a struct cpdf_position (passed
+ * here as anchor and two coordinates) or an array of strings.
+ *
+ * Functions which return a buffer or an array return it as void*: Python
+ * copies what it needs and then frees it with pycpdf_free. */
+
+
 /* CHAPTER 0. Preliminaries */
 
 int pycpdf_startup(char **argv) {
-  // char *argv[] = {"program_name", NULL};
   cpdf_startup(argv);
   return 0;
 }
+
+int pycpdf_lastError(void) { return cpdf_lastError; }
+
+char *pycpdf_lastErrorString(void) { return cpdf_lastErrorString; }
+
+void pycpdf_clearError(void) {
+  cpdf_clearError();
+  cpdf_lastError = 0;
+  cpdf_lastErrorString = "";
+  return;
+}
+
 
 char* pycpdf_version() {
   return cpdf_version();
@@ -28,31 +48,16 @@ void pycpdf_embedStd14(int embed) {
   return cpdf_embedStd14(embed);
 }
 
-void pycpdf_embedStd14Dir(char* d) {
+void pycpdf_embedStd14Dir(char *d) {
   return cpdf_embedStd14Dir(d);
 }
 
-void pycpdf_JSONUTF8(int utf8) {
-  return cpdf_JSONUTF8(utf8);
+void pycpdf_setProcessStructTrees(int b) {
+  return cpdf_setProcessStructTrees(b);
 }
 
-
-int pycpdf_lastError(void) {
-  return cpdf_lastError;
-}
-
-char *pycpdf_lastErrorString(void) {
-  // printf("cpdf_lastErrorString is %s\n", cpdf_lastErrorString);
-  return cpdf_lastErrorString;
-}
-
-void pycpdf_clearError(void) {
-  cpdf_clearError();
-  cpdf_lastError = 0;
-  cpdf_lastErrorString = "";
-  // printf("after clearerror, cpdf_lastErrorString is %s\n",
-  // cpdf_lastErrorString);
-  return;
+void pycpdf_free(void *p) {
+  return cpdf_free(p);
 }
 
 void pycpdf_onExit() {
@@ -70,8 +75,8 @@ int pycpdf_fromFileLazy(char *filename, char *userpw) {
   return cpdf_fromFileLazy(filename, userpw);
 }
 
-int pycpdf_fromMemory(void *data, int len, char *userpw) {
-  return cpdf_fromMemory(data, len, userpw);
+int pycpdf_fromMemory(void *data, int length, char *userpw) {
+  return cpdf_fromMemory(data, length, userpw);
 }
 
 int pycpdf_fromMemoryLazy(void *data, int len, char *userpw) {
@@ -82,8 +87,12 @@ void pycpdf_deletePdf(int pdf) {
   return cpdf_deletePdf(pdf);
 }
 
-void pycpdf_replacePdf(int pdf, int pdf2) {
-  return cpdf_replacePdf(pdf, pdf2);
+void pycpdf_replacePdf(int a, int b) {
+  return cpdf_replacePdf(a, b);
+}
+
+void* pycpdf_enumeratePDFs(int *n) {
+  return cpdf_enumeratePDFs(n);
 }
 
 double pycpdf_ptOfCm(double i) {
@@ -110,91 +119,20 @@ double pycpdf_inOfPt(double i) {
   return cpdf_inOfPt(i);
 }
 
-void pycpdf_startEnumeratePDFs() {
-  return cpdf_startEnumeratePDFs();
+void* pycpdf_parsePagespec(int pdf, char *range, int *n) {
+  return cpdf_parsePagespec(pdf, range, n);
 }
 
-int pycpdf_enumeratePDFsKey(int n) {
-  return cpdf_enumeratePDFsKey(n);
-}
-
-char* pycpdf_enumeratePDFsInfo(int n) {
-  return cpdf_enumeratePDFsInfo(n);
-}
-
-void pycpdf_endEnumeratePDFs() {
-  return cpdf_endEnumeratePDFs();
-}
-
-int pycpdf_parsePagespec(int pdf, char *pagespec) {
-  return cpdf_parsePagespec(pdf, pagespec);
-}
-
-int pycpdf_validatePagespec(char *pagespec) {
-  return cpdf_validatePagespec(pagespec);
-}
-
-char* pycpdf_stringOfPagespec(int pdf, int range) {
-  return cpdf_stringOfPagespec(pdf, range);
-}
-
-int pycpdf_blankRange() {
-  return cpdf_blankRange();
-}
-
-void pycpdf_deleteRange(int r) {
-  return cpdf_deleteRange(r);
-}
-
-
-int pycpdf_pageRange(int f, int t) { return cpdf_range(f, t); }
-
-int pycpdf_all(int r) {
-  return cpdf_all(r);
-}
-
-int pycpdf_even(int r) {
-  return cpdf_even(r);
-}
-
-int pycpdf_odd(int r) {
-  return cpdf_odd(r);
-}
-
-int pycpdf_rangeUnion(int a, int b) {
-  return cpdf_rangeUnion(a, b);
-}
-
-int pycpdf_difference(int a, int b) {
-  return cpdf_difference(a, b);
-}
-
-int pycpdf_removeDuplicates(int r) {
-  return cpdf_removeDuplicates(r);
-}
-
-int pycpdf_rangeLength(int r) {
-  return cpdf_rangeLength(r);
-}
-
-int pycpdf_rangeGet(int r, int n) {
-  return cpdf_rangeGet(r, n);
-}
-
-int pycpdf_rangeAdd(int r, int p) {
-  return cpdf_rangeAdd(r, p);
-}
-
-int pycpdf_isInRange(int r, int p) {
-  return cpdf_isInRange(r, p);
+int pycpdf_validatePagespec(char *range) {
+  return cpdf_validatePagespec(range);
 }
 
 int pycpdf_pages(int pdf) {
   return cpdf_pages(pdf);
 }
 
-int pycpdf_pagesFast(char *filename, char *userpw) {
-  return cpdf_pagesFast(filename, userpw);
+int pycpdf_pagesFast(char *password, char *filename) {
+  return cpdf_pagesFast(password, filename);
 }
 
 void pycpdf_toFile(int pdf, char *filename, int linearize, int make_id) {
@@ -205,31 +143,20 @@ void pycpdf_toFileExt(int pdf, char *filename, int linearize, int make_id, int p
   return cpdf_toFileExt(pdf, filename, linearize, make_id, preserve_objstm, generate_objstm, compress_objstm);
 }
 
-
-// We want to return a piece of memory which will be copied into a python
-// string, and the C string deallocated.
-void *toMemoryData;
-
-void *pycpdf_toMemory(int pdf, int linearize, int make_id, int *length) {
-  toMemoryData = cpdf_toMemory(pdf, linearize, make_id, length);
-  return toMemoryData;
+void* pycpdf_toMemory(int pdf, int linearize, int make_id, int *length) {
+  return cpdf_toMemory(pdf, linearize, make_id, length);
 }
 
-void pycpdf_toMemoryFree(void) {
-  free(toMemoryData);
-  return;
+void* pycpdf_toMemoryExt(int pdf, int linearize, int make_id, int preserve_objstm, int generate_objstm, int compress_objstm, int *length) {
+  return cpdf_toMemoryExt(pdf, linearize, make_id, preserve_objstm, generate_objstm, compress_objstm, length);
+}
+
+int pycpdf_pagesFastMemory(char *password, void *data, int length) {
+  return cpdf_pagesFastMemory(password, data, length);
 }
 
 int pycpdf_isEncrypted(int pdf) {
   return cpdf_isEncrypted(pdf);
-}
-
-void pycpdf_toFileEncrypted(int pdf, int method, int *permissions, int permlength, char *ownerpw, char *userpw, int linearize, int makeid, char *filename) {
-  return cpdf_toFileEncrypted(pdf, method, permissions, permlength, ownerpw, userpw, linearize, makeid, filename);
-}
-
-void pycpdf_toFileEncryptedExt(int pdf, int method, int *permissions, int permlength, char *ownerpw, char *userpw, int linearize, int makeid, int preserve_objstm, int generate_objstm, int compress_objstm, char *filename) {
-  return cpdf_toFileEncryptedExt(pdf, method, permissions, permlength, ownerpw, userpw, linearize, makeid, preserve_objstm, generate_objstm, compress_objstm, filename);
 }
 
 void pycpdf_decryptPdf(int pdf, char *userpw) {
@@ -240,133 +167,184 @@ void pycpdf_decryptPdfOwner(int pdf, char *ownerpw) {
   return cpdf_decryptPdfOwner(pdf, ownerpw);
 }
 
-int pycpdf_hasPermission(int pdf, int perm) {
-  return cpdf_hasPermission(pdf, perm);
+void pycpdf_toFileEncrypted(int pdf, int method, int *permissions, int permlength, char *ownerpw, char *userpw, int linearize, int makeid, char *filename) {
+  return cpdf_toFileEncrypted(pdf, method, permissions, permlength, ownerpw, userpw, linearize, makeid, filename);
+}
+
+void pycpdf_toFileEncryptedExt(int pdf, int method, int *permissions, int permlength, char *ownerpw, char *userpw, int linearize, int makeid, int preserve_objstm, int generate_objstm, int compress_objstm, char *filename) {
+  return cpdf_toFileEncryptedExt(pdf, method, permissions, permlength, ownerpw, userpw, linearize, makeid, preserve_objstm, generate_objstm, compress_objstm, filename);
+}
+
+void* pycpdf_toMemoryEncrypted(int pdf, int encryption_method, int *permissions, int permission_length, char *owner_password, char *user_password, int linearize, int makeid, int *length) {
+  return cpdf_toMemoryEncrypted(pdf, encryption_method, permissions, permission_length, owner_password, user_password, linearize, makeid, length);
+}
+
+void* pycpdf_toMemoryEncryptedExt(int pdf, int encryption_method, int *permissions, int permission_length, char *owner_password, char *user_password, int linearize, int makeid, int preserve_objstm, int generate_objstm, int compress_objstm, int *length) {
+  return cpdf_toMemoryEncryptedExt(pdf, encryption_method, permissions, permission_length, owner_password, user_password, linearize, makeid, preserve_objstm, generate_objstm, compress_objstm, length);
+}
+
+int pycpdf_hasPermission(int pdf, int permission) {
+  return cpdf_hasPermission(pdf, permission);
 }
 
 int pycpdf_encryptionKind(int pdf) {
   return cpdf_encryptionKind(pdf);
 }
 
-void pycpdf_loadFont(char* name, char* filename) {
+int pycpdf_numberRevisions(char *filename) {
+  return cpdf_numberRevisions(filename);
+}
+
+int pycpdf_fromFileRevision(char *filename, char *userpw, int revision) {
+  return cpdf_fromFileRevision(filename, userpw, revision);
+}
+
+void pycpdf_setToolPath(char *tool, char *path) {
+  return cpdf_setToolPath(tool, path);
+}
+
+void pycpdf_loadFont(char *name, char *filename) {
   return cpdf_loadFont(name, filename);
 }
 
 
 /* CHAPTER 2. Merging and Splitting */
 
-int pycpdf_mergeSimple(int *pdfs, int len) {
-  return cpdf_mergeSimple(pdfs, len);
+int pycpdf_mergeSimple(int *pdfs, int length) {
+  return cpdf_mergeSimple(pdfs, length);
 }
 
 int pycpdf_merge(int *pdfs, int len, int retain_numbering, int remove_duplicate_fonts) {
   return cpdf_merge(pdfs, len, retain_numbering, remove_duplicate_fonts);
 }
 
-int pycpdf_mergeSame(int *pdfs, int len, int retain_numbering, int remove_duplicate_fonts, int *ranges) {
-  return cpdf_mergeSame(pdfs, len, retain_numbering, remove_duplicate_fonts, ranges);
+
+int pycpdf_mergeSame(int *pdfs, int len, int retain_numbering,
+                     int remove_duplicate_fonts, char **ranges) {
+  return cpdf_mergeSame(pdfs, len, retain_numbering, remove_duplicate_fonts,
+                        (const char **)ranges);
 }
 
-int pycpdf_selectPages(int pdf, int r) {
-  return cpdf_selectPages(pdf, r);
+int pycpdf_selectPages(int pdf, char *range) {
+  return cpdf_selectPages(pdf, range);
+}
+
+void* pycpdf_splitOnBookmarks(int pdf, int level, int *n) {
+  return cpdf_splitOnBookmarks(pdf, level, n);
 }
 
 
 /* CHAPTER 3. Pages */
 
-void pycpdf_scalePages(int pdf, int r, double sx, double sy) {
-  return cpdf_scalePages(pdf, r, sx, sy);
+void pycpdf_scalePages(int pdf, char *range, double sx, double sy) {
+  return cpdf_scalePages(pdf, range, sx, sy);
 }
 
-void pycpdf_scaleToFit(int pdf, int r, double sx, double sy, double scale_to_fit_scale) {
-  return cpdf_scaleToFit(pdf, r, sx, sy, scale_to_fit_scale);
+void pycpdf_scaleToFit(int pdf, char *range, double width, double height, double scale, int rotate) {
+  return cpdf_scaleToFit(pdf, range, width, height, scale, rotate);
 }
 
-void pycpdf_scaleToFitPaper(int pdf, int r, int papersize, double scale_to_fit_scale) {
-  return cpdf_scaleToFitPaper(pdf, r, papersize, scale_to_fit_scale);
+void pycpdf_scaleToFitPaper(int pdf, char *range, int papersize, double scale, int rotate) {
+  return cpdf_scaleToFitPaper(pdf, range, papersize, scale, rotate);
 }
 
 
-void pycpdf_scaleContents(int pdf, int r, int pos, double p1, double p2, double scale) {
+void pycpdf_scaleContents(int pdf, char *range, int pos, double p1, double p2,
+                          double scale) {
   struct cpdf_position p = {
       .cpdf_anchor = pos, .cpdf_coord1 = p1, .cpdf_coord2 = p2};
-  cpdf_scaleContents(pdf, r, p, scale);
+  cpdf_scaleContents(pdf, range, p, scale);
 }
 
-void pycpdf_shiftContents(int pdf, int r, double dx, double dy) {
-  return cpdf_shiftContents(pdf, r, dx, dy);
+void pycpdf_shiftContents(int pdf, char *range, double dx, double dy) {
+  return cpdf_shiftContents(pdf, range, dx, dy);
 }
 
-void pycpdf_shiftBoxes(int pdf, int r, double dx, double dy) {
-  return cpdf_shiftBoxes(pdf, r, dx, dy);
+void pycpdf_shiftBoxes(int pdf, char *range, double dx, double dy) {
+  return cpdf_shiftBoxes(pdf, range, dx, dy);
 }
 
-void pycpdf_rotate(int pdf, int r, int rotation) {
-  return cpdf_rotate(pdf, r, rotation);
+void pycpdf_rotate(int pdf, char *range, int rotation) {
+  return cpdf_rotate(pdf, range, rotation);
 }
 
-void pycpdf_rotateBy(int pdf, int r, int rotation) {
-  return cpdf_rotateBy(pdf, r, rotation);
+void pycpdf_rotateBy(int pdf, char *range, int rotation) {
+  return cpdf_rotateBy(pdf, range, rotation);
 }
 
-void pycpdf_rotateContents(int pdf, int r, double rotation) {
-  return cpdf_rotateContents(pdf, r, rotation);
+void pycpdf_rotateContents(int pdf, char *range, double angle) {
+  return cpdf_rotateContents(pdf, range, angle);
 }
 
-void pycpdf_upright(int pdf, int r) {
-  return cpdf_upright(pdf, r);
+void pycpdf_upright(int pdf, char *range) {
+  return cpdf_upright(pdf, range);
 }
 
-void pycpdf_hFlip(int pdf, int r) {
-  return cpdf_hFlip(pdf, r);
+void pycpdf_hFlip(int pdf, char *range) {
+  return cpdf_hFlip(pdf, range);
 }
 
-void pycpdf_vFlip(int pdf, int r) {
-  return cpdf_vFlip(pdf, r);
+void pycpdf_vFlip(int pdf, char *range) {
+  return cpdf_vFlip(pdf, range);
 }
 
-void pycpdf_crop(int pdf, int r, double x, double y, double w, double h) {
-  return cpdf_crop(pdf, r, x, y, w, h);
+void pycpdf_crop(int pdf, char *range, double x, double y, double w, double h) {
+  return cpdf_crop(pdf, range, x, y, w, h);
 }
 
-void pycpdf_removeCrop(int pdf, int r) {
-  return cpdf_removeCrop(pdf, r);
+void pycpdf_removeCrop(int pdf, char *range) {
+  return cpdf_removeCrop(pdf, range);
 }
 
-void pycpdf_removeTrim(int pdf, int r) {
-  return cpdf_removeTrim(pdf, r);
+void pycpdf_removeTrim(int pdf, char *range) {
+  return cpdf_removeTrim(pdf, range);
 }
 
-void pycpdf_removeArt(int pdf, int r) {
-  return cpdf_removeArt(pdf, r);
+void pycpdf_removeArt(int pdf, char *range) {
+  return cpdf_removeArt(pdf, range);
 }
 
-void pycpdf_removeBleed(int pdf, int r) {
-  return cpdf_removeBleed(pdf, r);
+void pycpdf_removeBleed(int pdf, char *range) {
+  return cpdf_removeBleed(pdf, range);
 }
 
-void pycpdf_trimMarks(int pdf, int r) {
-  return cpdf_trimMarks(pdf, r);
+void pycpdf_trimMarks(int pdf, char *range) {
+  return cpdf_trimMarks(pdf, range);
 }
 
-void pycpdf_showBoxes(int pdf, int r) {
-  return cpdf_showBoxes(pdf, r);
+void pycpdf_showBoxes(int pdf, char *range) {
+  return cpdf_showBoxes(pdf, range);
 }
 
-void pycpdf_hardBox(int pdf, int r, char *boxname) {
-  return cpdf_hardBox(pdf, r, boxname);
+void pycpdf_hardBox(int pdf, char *range, char *boxname) {
+  return cpdf_hardBox(pdf, range, boxname);
+}
+
+void pycpdf_copyBox(int pdf, char *range, char *from_, char *to, int mediabox_if_missing) {
+  return cpdf_copyBox(pdf, range, from_, to, mediabox_if_missing);
+}
+
+void pycpdf_centerToFit(int pdf, char *range, double width, double height) {
+  return cpdf_centerToFit(pdf, range, width, height);
+}
+
+void pycpdf_centerToFitPaper(int pdf, char *range, int papersize) {
+  return cpdf_centerToFitPaper(pdf, range, papersize);
+}
+
+void pycpdf_stretch(int pdf, char *range, double width, double height) {
+  return cpdf_stretch(pdf, range, width, height);
+}
+
+void pycpdf_compress(int pdf) {
+  return cpdf_compress(pdf);
 }
 
 
 /* CHAPTER 4. Encryption */
 
-/* Encryption covered under Chapter 1 in cpdflib. */
 
 /* CHAPTER 5. Compression */
-
-void pycpdf_compress(int pdf) {
-  return cpdf_compress(pdf);
-}
 
 void pycpdf_decompress(int pdf) {
   return cpdf_decompress(pdf);
@@ -379,165 +357,149 @@ void pycpdf_squeezeInMemory(int pdf) {
 
 /* CHAPTER 6. Bookmarks */
 
-void pycpdf_startGetBookmarkInfo(int pdf) {
-  return cpdf_startGetBookmarkInfo(pdf);
+void* pycpdf_getBookmarks(int pdf, int *n) {
+  return cpdf_getBookmarks(pdf, n);
 }
 
-int pycpdf_numberBookmarks() {
-  return cpdf_numberBookmarks();
+void pycpdf_setBookmarks(int pdf, void *bookmarks, int n) {
+  return cpdf_setBookmarks(pdf, bookmarks, n);
 }
 
-int pycpdf_getBookmarkLevel(int n) {
-  return cpdf_getBookmarkLevel(n);
+void* pycpdf_getBookmarksJSON(int pdf, int preserve_actions, int *length) {
+  return cpdf_getBookmarksJSON(pdf, preserve_actions, length);
 }
 
-int pycpdf_getBookmarkPage(int pdf, int page) {
-  return cpdf_getBookmarkPage(pdf, page);
+void pycpdf_setBookmarksJSON(int pdf, void *data, int datalength) {
+  return cpdf_setBookmarksJSON(pdf, data, datalength);
 }
 
-char* pycpdf_getBookmarkText(int n) {
-  return cpdf_getBookmarkText(n);
+void pycpdf_bookmarksOpenToLevel(int pdf, int level) {
+  return cpdf_bookmarksOpenToLevel(pdf, level);
 }
 
-int pycpdf_getBookmarkOpenStatus(int n) {
-  return cpdf_getBookmarkOpenStatus(n);
-}
-
-void pycpdf_endGetBookmarkInfo() {
-  return cpdf_endGetBookmarkInfo();
-}
-
-void pycpdf_startSetBookmarkInfo(int n) {
-  return cpdf_startSetBookmarkInfo(n);
-}
-
-void pycpdf_setBookmarkLevel(int n, int level) {
-  return cpdf_setBookmarkLevel(n, level);
-}
-
-void pycpdf_setBookmarkPage(int pdf, int n, int targetpage) {
-  return cpdf_setBookmarkPage(pdf, n, targetpage);
-}
-
-void pycpdf_setBookmarkOpenStatus(int n, int status) {
-  return cpdf_setBookmarkOpenStatus(n, status);
-}
-
-void pycpdf_setBookmarkText(int n, char *text) {
-  return cpdf_setBookmarkText(n, text);
-}
-
-void pycpdf_endSetBookmarkInfo(int pdf) {
-  return cpdf_endSetBookmarkInfo(pdf);
-}
-
-
-void *getBookmarksJSONData;
-
-void *pycpdf_getBookmarksJSON(int pdf, int *length) {
-  getBookmarksJSONData = cpdf_getBookmarksJSON(pdf, length);
-  return getBookmarksJSONData;
-}
-
-void pycpdf_getBookmarksJSONFree(void) {
-  free(getBookmarksJSONData);
-  return;
-}
-
-void pycpdf_setBookmarksJSON(int pdf, void* data, int length) {
-  return cpdf_setBookmarksJSON(pdf, data, length);
-}
-
-void pycpdf_tableOfContents(int pdf, char* font, double fontsize, char* title, int bookmark) {
-  return cpdf_tableOfContents(pdf, font, fontsize, title, bookmark);
+void pycpdf_tableOfContents(int pdf, char *font, double fontsize, char *title, int bookmark, int dotleader) {
+  return cpdf_tableOfContents(pdf, font, fontsize, title, bookmark, dotleader);
 }
 
 
 /* CHAPTER 7. Presentations */
 
-/* Not included in the library version */
+void pycpdf_presentation(int pdf, char *range, char *transition, double duration, int horizontal, int inward, int direction, double effect_duration) {
+  return cpdf_presentation(pdf, range, transition, duration, horizontal, inward, direction, effect_duration);
+}
+
 
 /* CHAPTER 8. Logos, Watermarks and Stamps */
 
-void pycpdf_stampOn(int pdf, int pdf2, int r) {
-  return cpdf_stampOn(pdf, pdf2, r);
+void pycpdf_stampOn(int stamp_pdf, int pdf, char *range) {
+  return cpdf_stampOn(stamp_pdf, pdf, range);
 }
 
-void pycpdf_stampUnder(int pdf, int pdf2, int r) {
-  return cpdf_stampUnder(pdf, pdf2, r);
+void pycpdf_stampUnder(int stamp_pdf, int pdf, char *range) {
+  return cpdf_stampUnder(stamp_pdf, pdf, range);
 }
 
 
-void pycpdf_stampExtended(int pdf, int pdf2, int r, int isover,
-                          int scale_stamp_to_fit, int pos, int c1, int c2,
-                          int relative_to_cropbox) {
+void pycpdf_stampExtended(int pdf, int pdf2, char *range, int isover,
+                          int scale_stamp_to_fit, int pos, double c1, double c2,
+                          char *relative_to_box) {
   struct cpdf_position position = {
       .cpdf_anchor = pos, .cpdf_coord1 = c1, .cpdf_coord2 = c2};
-  cpdf_stampExtended(pdf, pdf2, r, isover, scale_stamp_to_fit, position,
-                     relative_to_cropbox);
-  return;
+  cpdf_stampExtended(pdf, pdf2, range, isover, scale_stamp_to_fit, position,
+                     relative_to_box);
 }
 
-void pycpdf_combinePages(int pdf, int pdf2) {
-  return cpdf_combinePages(pdf, pdf2);
+int pycpdf_combinePages(int under, int over, int scale_to_fit, int underneath) {
+  return cpdf_combinePages(under, over, scale_to_fit, underneath);
 }
 
 
-void pycpdf_addText(int metrics, int pdf, int r, char *text, int pos, double p1,
-                    double p2, double line_spacing, int bates, char* font,
-                    double size, double red, double green, double blue,
-                    int underneath, int relative_to_cropbox, int outline,
-                    double opacity, int justification, int midline, int topline,
-                    char *filename, double line_width, int embed_fonts) {
+void pycpdf_addText(int metrics, int pdf, char *range, char *text, int pos,
+                    double p1, double p2, double line_spacing, int bates,
+                    int bates_pad_to, char *font, double size, double red,
+                    double green, double blue, int underneath,
+                    char *relative_to_box, int outline, double opacity,
+                    int justification, int midline, int topline, int rotate,
+                    int link_border, char *filename, double line_width) {
   struct cpdf_position position = {
       .cpdf_anchor = pos, .cpdf_coord1 = p1, .cpdf_coord2 = p2};
-  cpdf_addText(metrics, pdf, r, text, position, line_spacing, bates, font, size,
-               red, green, blue, underneath, relative_to_cropbox, outline,
-               opacity, justification, midline, topline, filename, line_width,
-               embed_fonts);
-  return;
+  cpdf_addText(metrics, pdf, range, text, position, line_spacing, bates,
+               bates_pad_to, font, size, red, green, blue, underneath,
+               relative_to_box, outline, opacity, justification, midline,
+               topline, rotate, link_border, filename, line_width);
 }
 
-void pycpdf_addTextSimple(int pdf, int r, char *text, int pos, double p1,
-                          double p2, char* font, double size) {
+
+void pycpdf_addRectangle(int pdf, char *range, double w, double h, int pos,
+                         double p1, double p2, double r, double g, double b,
+                         int outline, double linewidth, double opacity,
+                         char *relative_to_box, int underneath) {
   struct cpdf_position position = {
       .cpdf_anchor = pos, .cpdf_coord1 = p1, .cpdf_coord2 = p2};
-  cpdf_addTextSimple(pdf, r, text, position, font, size);
-  return;
+  cpdf_addRectangle(pdf, range, w, h, position, r, g, b, outline, linewidth,
+                    opacity, relative_to_box, underneath);
 }
 
-void pycpdf_removeText(int pdf, int r) {
-  return cpdf_removeText(pdf, r);
+
+void pycpdf_addTextSimple(int pdf, char *range, char *text, int pos, double p1,
+                          double p2, char *font, double size) {
+  struct cpdf_position position = {
+      .cpdf_anchor = pos, .cpdf_coord1 = p1, .cpdf_coord2 = p2};
+  cpdf_addTextSimple(pdf, range, text, position, font, size);
 }
 
-int pycpdf_textWidth(char* font, char* string) {
+void pycpdf_removeText(int pdf, char *range) {
+  return cpdf_removeText(pdf, range);
+}
+
+int pycpdf_textWidth(char *font, char *string) {
   return cpdf_textWidth(font, string);
 }
 
-void pycpdf_addContent(char* content, int before, int pdf, int r) {
-  return cpdf_addContent(content, before, pdf, r);
+void pycpdf_addContent(char *content, int before, int pdf, char *range) {
+  return cpdf_addContent(content, before, pdf, range);
 }
 
-char* pycpdf_stampAsXObject(int pdf, int r, int stamp_pdf) {
-  return cpdf_stampAsXObject(pdf, r, stamp_pdf);
+char* pycpdf_stampAsXObject(int pdf, char *range, int stamp_pdf) {
+  return cpdf_stampAsXObject(pdf, range, stamp_pdf);
 }
 
 
 /* CHAPTER 9. Multipage facilities */
 
+void pycpdf_padBefore(int pdf, char *range) {
+  return cpdf_padBefore(pdf, range);
+}
+
+void pycpdf_padAfter(int pdf, char *range) {
+  return cpdf_padAfter(pdf, range);
+}
+
+void pycpdf_padEvery(int pdf, int n) {
+  return cpdf_padEvery(pdf, n);
+}
+
+void pycpdf_padMultiple(int pdf, int n) {
+  return cpdf_padMultiple(pdf, n);
+}
+
+void pycpdf_padMultipleBefore(int pdf, int n) {
+  return cpdf_padMultipleBefore(pdf, n);
+}
+
 void pycpdf_impose(int pdf, double x, double y, int fit, int columns, int rtl, int btt, int center, double margin, double spacing, double linewidth) {
   return cpdf_impose(pdf, x, y, fit, columns, rtl, btt, center, margin, spacing, linewidth);
 }
 
-void pycpdf_chop(int pdf, int range, int x, int y, int columns, int rtl, int btt) {
+void pycpdf_chop(int pdf, char *range, int x, int y, int columns, int rtl, int btt) {
   return cpdf_chop(pdf, range, x, y, columns, rtl, btt);
 }
 
-void pycpdf_chopH(int pdf, int range, int columns, double y) {
+void pycpdf_chopH(int pdf, char *range, int columns, double y) {
   return cpdf_chopH(pdf, range, columns, y);
 }
 
-void pycpdf_chopV(int pdf, int range, int columns, double x) {
+void pycpdf_chopV(int pdf, char *range, int columns, double x) {
   return cpdf_chopV(pdf, range, columns, x);
 }
 
@@ -549,46 +511,31 @@ void pycpdf_twoUpStack(int pdf) {
   return cpdf_twoUpStack(pdf);
 }
 
-void pycpdf_padBefore(int pdf, int r) {
-  return cpdf_padBefore(pdf, r);
-}
-
-void pycpdf_padAfter(int pdf, int r) {
-  return cpdf_padAfter(pdf, r);
-}
-
-void pycpdf_padEvery(int pdf, int r) {
-  return cpdf_padEvery(pdf, r);
-}
-
-void pycpdf_padMultiple(int pdf, int n) {
-  return cpdf_padMultiple(pdf, n);
-}
-
-void pycpdf_padMultipleBefore(int pdf, int n) {
-  return cpdf_padMultipleBefore(pdf, n);
-}
-
 
 /* CHAPTER 10. Annotations */
-void *annotationsJSONData;
 
-void *pycpdf_annotationsJSON(int pdf, int *length) {
-  annotationsJSONData = cpdf_annotationsJSON(pdf, length);
-  return annotationsJSONData;
+void* pycpdf_annotationsJSON(int pdf, char *range, char *subtypes, char *subtypes_no, int *length) {
+  return cpdf_annotationsJSON(pdf, range, subtypes, subtypes_no, length);
 }
 
-void pycpdf_annotationsJSONFree(void) {
-  free(annotationsJSONData);
-  return;
+void pycpdf_removeAnnotations(int pdf, char *range, char *subtypes, char *subtypes_no) {
+  return cpdf_removeAnnotations(pdf, range, subtypes, subtypes_no);
 }
 
-void pycpdf_removeAnnotations(int pdf, int range) {
-  return cpdf_removeAnnotations(pdf, range);
-}
-
-void pycpdf_setAnnotationsJSON(int pdf, void* data, int length) {
+void pycpdf_setAnnotationsJSON(int pdf, void *data, int length) {
   return cpdf_setAnnotationsJSON(pdf, data, length);
+}
+
+void pycpdf_flattenAnnotations(int pdf, char *range, char *subtypes, char *subtypes_no) {
+  return cpdf_flattenAnnotations(pdf, range, subtypes, subtypes_no);
+}
+
+void pycpdf_copyAnnotations(int from_, int to, char *range) {
+  return cpdf_copyAnnotations(from_, to, range);
+}
+
+void pycpdf_addRedactionAnnotation(int pdf, char *range, double minx, double miny, double maxx, double maxy, char *overlay_text, char *font, double fontsize) {
+  return cpdf_addRedactionAnnotation(pdf, range, minx, miny, maxx, maxy, overlay_text, font, fontsize);
 }
 
 
@@ -602,28 +549,20 @@ int pycpdf_hasObjectStreams(int pdf) {
   return cpdf_hasObjectStreams(pdf);
 }
 
-char* pycpdf_id1(int pdf) {
-  return cpdf_id1(pdf);
+char* pycpdf_id1(int pdfs) {
+  return cpdf_id1(pdfs);
 }
 
-char* pycpdf_id2(int pdf) {
-  return cpdf_id2(pdf);
+char* pycpdf_id2(int pdfs) {
+  return cpdf_id2(pdfs);
 }
 
 int pycpdf_hasAcroForm(int pdf) {
   return cpdf_hasAcroForm(pdf);
 }
 
-int pycpdf_startGetSubformats(int pdf) {
-  return cpdf_startGetSubformats(pdf);
-}
-
-char* pycpdf_getSubformat(int s) {
-  return cpdf_getSubformat(s);
-}
-
-void pycpdf_endGetSubformats() {
-  return cpdf_endGetSubformats();
+void* pycpdf_getSubformats(int pdf, int *n) {
+  return cpdf_getSubformats(pdf, n);
 }
 
 int pycpdf_getVersion(int pdf) {
@@ -774,12 +713,12 @@ int pycpdf_getPageRotation(int pdf, int pagenumber) {
   return cpdf_getPageRotation(pdf, pagenumber);
 }
 
-int pycpdf_hasBox(int pdf, int pagenumber, char *box) {
-  return cpdf_hasBox(pdf, pagenumber, box);
-}
-
 int pycpdf_numAnnots(int pdf, int pagenumber) {
   return cpdf_numAnnots(pdf, pagenumber);
+}
+
+int pycpdf_hasBox(int pdf, int pagenumber, char *boxname) {
+  return cpdf_hasBox(pdf, pagenumber, boxname);
 }
 
 void pycpdf_getMediaBox(int pdf, int pagenumber, double *minx, double *maxx, double *miny, double *maxy) {
@@ -803,40 +742,29 @@ void pycpdf_getBleedBox(int pdf, int pagenumber, double *minx, double *maxx, dou
 }
 
 
-void pycpdf_setMediaBox(int pdf, int range, double minx, double maxx,
+void pycpdf_setMediaBox(int pdf, char *range, double minx, double maxx,
                         double miny, double maxy) {
   cpdf_setMediabox(pdf, range, minx, maxx, miny, maxy);
-  return;
 }
 
-void pycpdf_setCropBox(int pdf, int range, double minx, double maxx, double miny, double maxy) {
+void pycpdf_setCropBox(int pdf, char *range, double minx, double maxx, double miny, double maxy) {
   return cpdf_setCropBox(pdf, range, minx, maxx, miny, maxy);
 }
 
-void pycpdf_setTrimBox(int pdf, int range, double minx, double maxx, double miny, double maxy) {
+void pycpdf_setTrimBox(int pdf, char *range, double minx, double maxx, double miny, double maxy) {
   return cpdf_setTrimBox(pdf, range, minx, maxx, miny, maxy);
 }
 
-void pycpdf_setArtBox(int pdf, int range, double minx, double maxx, double miny, double maxy) {
+void pycpdf_setArtBox(int pdf, char *range, double minx, double maxx, double miny, double maxy) {
   return cpdf_setArtBox(pdf, range, minx, maxx, miny, maxy);
 }
 
-void pycpdf_setBleedBox(int pdf, int range, double minx, double maxx, double miny, double maxy) {
+void pycpdf_setBleedBox(int pdf, char *range, double minx, double maxx, double miny, double maxy) {
   return cpdf_setBleedBox(pdf, range, minx, maxx, miny, maxy);
 }
 
-
-
-void *pageInfoJSONData;
-
-void *pycpdf_pageInfoJSON(int pdf, int *length) {
-  pageInfoJSONData = cpdf_pageInfoJSON(pdf, length);
-  return pageInfoJSONData;
-}
-
-void pycpdf_pageInfoJSONFree(void) {
-  free(pageInfoJSONData);
-  return;
+void* pycpdf_pageInfoJSON(int pdf, int *size) {
+  return cpdf_pageInfoJSON(pdf, size);
 }
 
 void pycpdf_markTrapped(int pdf) {
@@ -919,41 +847,32 @@ int pycpdf_getDisplayDocTitle(int pdf) {
   return cpdf_getDisplayDocTitle(pdf);
 }
 
-void pycpdf_nonFullScreenPageMode(int pdf, int flag) {
-  return cpdf_nonFullScreenPageMode(pdf, flag);
+void pycpdf_nonFullScreenPageMode(int pdf, int pagemode) {
+  return cpdf_nonFullScreenPageMode(pdf, pagemode);
 }
 
 int pycpdf_getNonFullScreenPageMode(int pdf) {
   return cpdf_getNonFullScreenPageMode(pdf);
 }
 
-void pycpdf_openAtPage(int pdf, int flag, int pagenumber) {
-  return cpdf_openAtPage(pdf, flag, pagenumber);
+void pycpdf_openAtPage(int pdf, int fit, int pagenumber) {
+  return cpdf_openAtPage(pdf, fit, pagenumber);
 }
 
-void pycpdf_openAtPageCustom(int pdf, char* custom) {
-  return cpdf_openAtPageCustom(pdf, custom);
+void pycpdf_openAtPageCustom(int pdf, char *destination) {
+  return cpdf_openAtPageCustom(pdf, destination);
 }
 
-void pycpdf_setMetadataFromFile(int pdf, char* filename) {
+void pycpdf_setMetadataFromFile(int pdf, char *filename) {
   return cpdf_setMetadataFromFile(pdf, filename);
 }
 
-void pycpdf_setMetadataFromByteArray(int pdf, void* data, int len) {
-  return cpdf_setMetadataFromByteArray(pdf, data, len);
+void pycpdf_setMetadataFromByteArray(int pdf, void *data, int length) {
+  return cpdf_setMetadataFromByteArray(pdf, data, length);
 }
 
-
-void *getMetadataData;
-
-void *pycpdf_getMetadata(int pdf, int *length) {
-  getMetadataData = cpdf_getMetadata(pdf, length);
-  return getMetadataData;
-}
-
-void pycpdf_getMetadataFree(void) {
-  free(getMetadataData);
-  return;
+void* pycpdf_getMetadata(int pdf, int *length) {
+  return cpdf_getMetadata(pdf, length);
 }
 
 void pycpdf_removeMetadata(int pdf) {
@@ -964,35 +883,11 @@ void pycpdf_createMetadata(int pdf) {
   return cpdf_createMetadata(pdf);
 }
 
-void pycpdf_setMetadataDate(int pdf, char* date) {
+void pycpdf_setMetadataDate(int pdf, char *date) {
   return cpdf_setMetadataDate(pdf, date);
 }
 
-int pycpdf_startGetPageLabels(int pdf) {
-  return cpdf_startGetPageLabels(pdf);
-}
-
-int pycpdf_getPageLabelStyle(int n) {
-  return cpdf_getPageLabelStyle(n);
-}
-
-char* pycpdf_getPageLabelPrefix(int n) {
-  return cpdf_getPageLabelPrefix(n);
-}
-
-int pycpdf_getPageLabelOffset(int n) {
-  return cpdf_getPageLabelOffset(n);
-}
-
-int pycpdf_getPageLabelRange(int n) {
-  return cpdf_getPageLabelRange(n);
-}
-
-void pycpdf_endGetPageLabels() {
-  return cpdf_endGetPageLabels();
-}
-
-void pycpdf_addPageLabels(int pdf, int style, char *prefix, int offset, int range, int progress) {
+void pycpdf_addPageLabels(int pdf, int style, char *prefix, int offset, char *range, int progress) {
   return cpdf_addPageLabels(pdf, style, prefix, offset, range, progress);
 }
 
@@ -1004,252 +899,160 @@ char* pycpdf_getPageLabelStringForPage(int pdf, int pagenumber) {
   return cpdf_getPageLabelStringForPage(pdf, pagenumber);
 }
 
-
-void *compositionJSONData;
-
-void *pycpdf_compositionJSON(int filesize, int pdf, int *length) {
-  compositionJSONData = cpdf_compositionJSON(filesize, pdf, length);
-  return compositionJSONData;
+void* pycpdf_getPageLabels(int pdf, int *n) {
+  return cpdf_getPageLabels(pdf, n);
 }
 
-void pycpdf_compositionJSONFree(void) {
-  free(compositionJSONData);
-  return;
+void* pycpdf_compositionJSON(int filesize, int pdf, int *size) {
+  return cpdf_compositionJSON(filesize, pdf, size);
 }
+
+void pycpdf_setLanguage(int pdf, char *language) {
+  return cpdf_setLanguage(pdf, language);
+}
+
+char* pycpdf_getLanguage(int pdf) {
+  return cpdf_getLanguage(pdf);
+}
+
+void pycpdf_removeAllMetadata(int pdf) {
+  return cpdf_removeAllMetadata(pdf);
+}
+
+void pycpdf_addPageLabelsJSON(int pdf, void *data, int length) {
+  return cpdf_addPageLabelsJSON(pdf, data, length);
+}
+
+void* pycpdf_signatureInfoJSON(int pdf, int *length) {
+  return cpdf_signatureInfoJSON(pdf, length);
+}
+
 
 /* CHAPTER 12. File Attachments */
 
-void pycpdf_attachFile(char* filename, int pdf) {
+void pycpdf_attachFile(char *filename, int pdf) {
   return cpdf_attachFile(filename, pdf);
 }
 
-void pycpdf_attachFileToPage(char* filename, int pdf, int pagenumber) {
+void pycpdf_attachFileToPage(char *filename, int pdf, int pagenumber) {
   return cpdf_attachFileToPage(filename, pdf, pagenumber);
 }
 
-void pycpdf_attachFileFromMemory(void* data, int len, char* filename, int pdf) {
-  return cpdf_attachFileFromMemory(data, len, filename, pdf);
+void pycpdf_attachFileFromMemory(void *memory, int length, char *filename, int pdf) {
+  return cpdf_attachFileFromMemory(memory, length, filename, pdf);
 }
 
-void pycpdf_attachFileToPageFromMemory(void* data, int len, char* filename, int pdf, int pagenumber) {
-  return cpdf_attachFileToPageFromMemory(data, len, filename, pdf, pagenumber);
+void pycpdf_attachFileToPageFromMemory(void *memory, int length, char *filename, int pdf, int pagenumber) {
+  return cpdf_attachFileToPageFromMemory(memory, length, filename, pdf, pagenumber);
 }
 
 void pycpdf_removeAttachedFiles(int pdf) {
   return cpdf_removeAttachedFiles(pdf);
 }
 
-void pycpdf_startGetAttachments(int pdf) {
-  return cpdf_startGetAttachments(pdf);
+void* pycpdf_getAttachments(int pdf, int *n) {
+  return cpdf_getAttachments(pdf, n);
 }
 
-int pycpdf_numberGetAttachments() {
-  return cpdf_numberGetAttachments();
+void pycpdf_attachFileExtended(char *filename, int pdf, int pagenumber, char *relationship, char *description) {
+  return cpdf_attachFileExtended(filename, pdf, pagenumber, relationship, description);
 }
 
-char* pycpdf_getAttachmentName(int n) {
-  return cpdf_getAttachmentName(n);
+void* pycpdf_attachmentsJSON(int pdf, int include_data, int *retlen) {
+  return cpdf_attachmentsJSON(pdf, include_data, retlen);
 }
 
-int pycpdf_getAttachmentPage(int n) {
-  return cpdf_getAttachmentPage(n);
-}
-
-
-void *getAttachmentData;
-
-void *pycpdf_getAttachmentData(int n, int *length) {
-  getAttachmentData = cpdf_getAttachmentData(n, length);
-  return getAttachmentData;
-}
-
-void pycpdf_getAttachmentFree(void) {
-  free(getAttachmentData);
-  return;
-}
-
-void pycpdf_endGetAttachments() {
-  return cpdf_endGetAttachments();
+void pycpdf_addAttachmentsJSON(int pdf, void *data, int length) {
+  return cpdf_addAttachmentsJSON(pdf, data, length);
 }
 
 
 /* CHAPTER 13. Images. */
 
-int pycpdf_startGetImageResolution(int pdf, double min_required_resolution) {
-  return cpdf_startGetImageResolution(pdf, min_required_resolution);
+void* pycpdf_getImages(int pdf, int inline_, int *n) {
+  return cpdf_getImages(pdf, inline_, n);
 }
 
-int pycpdf_getImageResolutionPageNumber(int n) {
-  return cpdf_getImageResolutionPageNumber(n);
+void* pycpdf_getImageResolution(int pdf, double min_required_resolution, int inline_, int *n) {
+  return cpdf_getImageResolution(pdf, min_required_resolution, inline_, n);
 }
 
-char* pycpdf_getImageResolutionImageName(int n) {
-  return cpdf_getImageResolutionImageName(n);
+void* pycpdf_imageResolutionJSON(int pdf, int *length, double min_required_resolution, int inline_) {
+  return cpdf_imageResolutionJSON(pdf, length, min_required_resolution, inline_);
 }
 
-int pycpdf_getImageResolutionXPixels(int n) {
-  return cpdf_getImageResolutionXPixels(n);
+void* pycpdf_imagesJSON(int pdf, int inline_, int *length) {
+  return cpdf_imagesJSON(pdf, inline_, length);
 }
 
-int pycpdf_getImageResolutionYPixels(int n) {
-  return cpdf_getImageResolutionYPixels(n);
+void pycpdf_extractImages(int pdf, char *range, char *output_spec, int merge_masks, int inline_) {
+  return cpdf_extractImages(pdf, range, output_spec, merge_masks, inline_);
 }
 
-double pycpdf_getImageResolutionXRes(int n) {
-  return cpdf_getImageResolutionXRes(n);
+void pycpdf_extractSingleImage(int pdf, int objnum, char *filename, int merge_masks) {
+  return cpdf_extractSingleImage(pdf, objnum, filename, merge_masks);
 }
 
-double pycpdf_getImageResolutionYRes(int n) {
-  return cpdf_getImageResolutionYRes(n);
+void pycpdf_processImages(int pdf, char *range, double jpeg_quality, double jpeg_quality_lossless, double jpeg2000_quality_lossless, char *onebppmethod, double dpi_threshold, double resample_factor, double jpeg_to_jpeg_scale, double jpeg_to_jpeg_dpi, int force) {
+  return cpdf_processImages(pdf, range, jpeg_quality, jpeg_quality_lossless, jpeg2000_quality_lossless, onebppmethod, dpi_threshold, resample_factor, jpeg_to_jpeg_scale, jpeg_to_jpeg_dpi, force);
 }
 
-int pycpdf_getImageResolutionObjNum(int n) {
-  return cpdf_getImageResolutionObjNum(n);
+void pycpdf_rasterize(int pdf, char *range, char *device, double resolution) {
+  return cpdf_rasterize(pdf, range, device, resolution);
 }
 
-void pycpdf_endGetImageResolution() {
-  return cpdf_endGetImageResolution();
-}
-
-int pycpdf_startGetImages(int pdf) {
-  return cpdf_startGetImages(pdf);
-}
-
-int pycpdf_getImageObjNum(int serial) {
-  return cpdf_getImageObjNum(serial);
-}
-
-char* pycpdf_getImagePages(int serial) {
-  return cpdf_getImagePages(serial);
-}
-
-char* pycpdf_getImageName(int serial) {
-  return cpdf_getImageName(serial);
-}
-
-int pycpdf_getImageWidth(int serial) {
-  return cpdf_getImageWidth(serial);
-}
-
-int pycpdf_getImageHeight(int serial) {
-  return cpdf_getImageHeight(serial);
-}
-
-int pycpdf_getImageSize(int serial) {
-  return cpdf_getImageSize(serial);
-}
-
-int pycpdf_getImageBPC(int serial) {
-  return cpdf_getImageBPC(serial);
-}
-
-char* pycpdf_getImageColSpace(int serial) {
-  return cpdf_getImageColSpace(serial);
-}
-
-char* pycpdf_getImageFilter(int serial) {
-  return cpdf_getImageFilter(serial);
-}
-
-void pycpdf_endGetImages() {
-  return cpdf_endGetImages();
+void pycpdf_outputImages(int pdf, char *range, char *output_spec, char *device, double resolution) {
+  return cpdf_outputImages(pdf, range, output_spec, device, resolution);
 }
 
 
-void *imageResolutionJSONData;
+/* CHAPTER 14. Fonts. */
 
-void *pycpdf_imageResolutionJSON(int pdf, int *length, float resolution) {
-  imageResolutionJSONData = cpdf_imageResolutionJSON(pdf, length, resolution);
-  return imageResolutionJSONData;
+void* pycpdf_getFonts(int pdf, int *n) {
+  return cpdf_getFonts(pdf, n);
 }
 
-void pycpdf_imageResolutionJSONFree(void) {
-  free(imageResolutionJSONData);
-  return;
+void* pycpdf_fontsJSON(int pdf, int *size) {
+  return cpdf_fontsJSON(pdf, size);
 }
-
-void *imagesJSONData;
-
-void *pycpdf_imagesJSON(int pdf, int *length) {
-  imagesJSONData = cpdf_imagesJSON(pdf, length);
-  return imagesJSONData;
-}
-
-void pycpdf_imagesJSONFree(void) {
-  free(imagesJSONData);
-  return;
-}
-
-/* CHAPTER 14. Fonts */
 
 void pycpdf_removeFonts(int pdf) {
   return cpdf_removeFonts(pdf);
 }
 
-void pycpdf_copyFont(int pdf, int pdf2, int range, int pagenumber, char *fontname) {
-  return cpdf_copyFont(pdf, pdf2, range, pagenumber, fontname);
+void pycpdf_copyFont(int from_, int to, char *range, int pagenumber, char *fontname) {
+  return cpdf_copyFont(from_, to, range, pagenumber, fontname);
 }
 
-void pycpdf_startGetFontInfo(int pdf) {
-  return cpdf_startGetFontInfo(pdf);
+void* pycpdf_getMissingFonts(int pdf, char *range, int *n) {
+  return cpdf_getMissingFonts(pdf, range, n);
 }
 
-int pycpdf_numberFonts() {
-  return cpdf_numberFonts();
+void pycpdf_embedMissingFonts(char *infile, char *outfile) {
+  return cpdf_embedMissingFonts(infile, outfile);
 }
 
-int pycpdf_getFontPage(int n) {
-  return cpdf_getFontPage(n);
+void* pycpdf_extractFontFile(int pdf, int pagenumber, char *fontname, int *retlen) {
+  return cpdf_extractFontFile(pdf, pagenumber, fontname, retlen);
 }
 
-char* pycpdf_getFontName(int n) {
-  return cpdf_getFontName(n);
+void* pycpdf_getFontTable(int pdf, int pagenumber, char *fontname, int *n) {
+  return cpdf_getFontTable(pdf, pagenumber, fontname, n);
 }
 
-char* pycpdf_getFontType(int n) {
-  return cpdf_getFontType(n);
-}
-
-char* pycpdf_getFontEncoding(int n) {
-  return cpdf_getFontEncoding(n);
-}
-
-void pycpdf_endGetFontInfo() {
-  return cpdf_endGetFontInfo();
-}
-
-
-void *fontsJSONData;
-
-void *pycpdf_fontsJSON(int pdf, int *length) {
-  fontsJSONData = cpdf_fontsJSON(pdf, length);
-  return fontsJSONData;
-}
-
-void pycpdf_fontsJSONFree(void) {
-  free(fontsJSONData);
-  return;
-}
 
 /* CHAPTER 15. PDF and JSON */
 
-void pycpdf_outputJSON(char* filename, int parse_content, int no_stream_data, int decompress_streams, int pdf) {
+void pycpdf_JSONUTF8(int utf8) {
+  return cpdf_JSONUTF8(utf8);
+}
+
+void pycpdf_outputJSON(char *filename, int parse_content, int no_stream_data, int decompress_streams, int pdf) {
   return cpdf_outputJSON(filename, parse_content, no_stream_data, decompress_streams, pdf);
 }
 
-
-void *outputJSONData;
-
-void *pycpdf_outputJSONMemory(int pdf, int parse_content, int no_stream_data,
-                              int decompress_stream, int *retlen) {
-  outputJSONData = cpdf_outputJSONMemory(pdf, parse_content, no_stream_data,
-                                         decompress_stream, retlen);
-  return outputJSONData;
-}
-
-void pycpdf_outputJSONMemoryFree(void) {
-  free(outputJSONData);
-  return;
+void* pycpdf_outputJSONMemory(int pdf, int parse_content, int no_stream_data, int decompress_streams, int *length) {
+  return cpdf_outputJSONMemory(pdf, parse_content, no_stream_data, decompress_streams, length);
 }
 
 int pycpdf_fromJSON(char *filename) {
@@ -1260,74 +1063,89 @@ int pycpdf_fromJSONMemory(void *data, int len) {
   return cpdf_fromJSONMemory(data, len);
 }
 
+void* pycpdf_pageContentJSON(int pdf, char *range, int *length) {
+  return cpdf_pageContentJSON(pdf, range, length);
+}
+
 
 /* CHAPTER 16. Optional Content Groups */
 
-int pycpdf_startGetOCGList(int pdf) {
-  return cpdf_startGetOCGList(pdf);
+void* pycpdf_getOCGList(int pdf, int *n) {
+  return cpdf_getOCGList(pdf, n);
 }
 
-char* pycpdf_OCGListEntry(int i) {
-  return cpdf_OCGListEntry(i);
-}
-
-void pycpdf_endGetOCGList() {
-  return cpdf_endGetOCGList();
-}
-
-void pycpdf_OCGCoalesce(int pdf) {
-  return cpdf_OCGCoalesce(pdf);
-}
-
-void pycpdf_OCGRename(int pdf, char* n_from, char* n_to) {
-  return cpdf_OCGRename(pdf, n_from, n_to);
+void pycpdf_OCGRename(int pdf, char *from_, char *to) {
+  return cpdf_OCGRename(pdf, from_, to);
 }
 
 void pycpdf_OCGOrderAll(int pdf) {
   return cpdf_OCGOrderAll(pdf);
 }
 
+void pycpdf_OCGRemove(int pdf) {
+  return cpdf_OCGRemove(pdf);
+}
+
+void pycpdf_OCGReplace(int pdf, char *filename) {
+  return cpdf_OCGReplace(pdf, filename);
+}
+
+void pycpdf_OCGCoalesce(int pdf) {
+  return cpdf_OCGCoalesce(pdf);
+}
+
 
 /* CHAPTER 17. Creating New PDFs */
 
-int pycpdf_blankDocument(double w, double h, int pages) {
-  return cpdf_blankDocument(w, h, pages);
+int pycpdf_blankDocument(double width, double height, int num_pages) {
+  return cpdf_blankDocument(width, height, num_pages);
 }
 
-int pycpdf_blankDocumentPaper(int papersize, int pages) {
-  return cpdf_blankDocumentPaper(papersize, pages);
+int pycpdf_blankDocumentPaper(int papersize, int num_pages) {
+  return cpdf_blankDocumentPaper(papersize, num_pages);
 }
 
-int pycpdf_textToPDF(double w, double h, char* font, double fontsize, char *filename) {
-  return cpdf_textToPDF(w, h, font, fontsize, filename);
+int pycpdf_textToPDF(double w, double h, char *font, double fontsize, double r, double g, double b, double margin, char *filename) {
+  return cpdf_textToPDF(w, h, font, fontsize, r, g, b, margin, filename);
 }
 
-int pycpdf_textToPDFMemory(double w, double h, char* font, double fontsize, void* data, int len) {
-  return cpdf_textToPDFMemory(w, h, font, fontsize, data, len);
+int pycpdf_textToPDFMemory(double w, double h, char *font, double fontsize, double r, double g, double b, double margin, void *data, int length) {
+  return cpdf_textToPDFMemory(w, h, font, fontsize, r, g, b, margin, data, length);
 }
 
-int pycpdf_textToPDFPaper(int papersize, char* font, double fontsize, char *filename) {
-  return cpdf_textToPDFPaper(papersize, font, fontsize, filename);
+int pycpdf_textToPDFPaper(int papersize, char *font, double fontsize, double r, double g, double b, double margin, char *filename) {
+  return cpdf_textToPDFPaper(papersize, font, fontsize, r, g, b, margin, filename);
 }
 
-int pycpdf_textToPDFPaperMemory(int papersize, char* font, double fontsize, void* data, int len) {
-  return cpdf_textToPDFPaperMemory(papersize, font, fontsize, data, len);
+int pycpdf_textToPDFPaperMemory(int papersize, char *font, double fontsize, double r, double g, double b, double margin, void *data, int length) {
+  return cpdf_textToPDFPaperMemory(papersize, font, fontsize, r, g, b, margin, data, length);
 }
 
-int pycpdf_fromPNG(char* filename) {
+int pycpdf_fromPNG(char *filename) {
   return cpdf_fromPNG(filename);
 }
 
-int pycpdf_fromPNGMemory(void* data, int len) {
-  return cpdf_fromPNGMemory(data, len);
+int pycpdf_fromPNGMemory(void *data, int length) {
+  return cpdf_fromPNGMemory(data, length);
 }
 
-int pycpdf_fromJPEG(char* filename) {
+int pycpdf_fromJPEG(char *filename) {
   return cpdf_fromJPEG(filename);
 }
 
-int pycpdf_fromJPEGMemory(void* data, int len) {
-  return cpdf_fromJPEGMemory(data, len);
+int pycpdf_fromJPEGMemory(void *data, int length) {
+  return cpdf_fromJPEGMemory(data, length);
+}
+
+int pycpdf_blankDocumentPDFUA(int subformat, char *title, int papersize, int pages) {
+  return cpdf_blankDocumentPDFUA(subformat, title, papersize, pages);
+}
+
+
+void pycpdf_portfolio(int pdf, char **filenames, char **relationships,
+                      char **descriptions, int n) {
+  cpdf_portfolio(pdf, (const char **)filenames, (const char **)relationships,
+                 (const char **)descriptions, n);
 }
 
 
@@ -1337,11 +1155,11 @@ void pycpdf_drawBegin() {
   return cpdf_drawBegin();
 }
 
-void pycpdf_drawEnd(int pdf, int range) {
+void pycpdf_drawEnd(int pdf, char *range) {
   return cpdf_drawEnd(pdf, range);
 }
 
-void pycpdf_drawEndExtended(int pdf, int range, int underneath, int bates, char* filename) {
+void pycpdf_drawEndExtended(int pdf, char *range, int underneath, int bates, char *filename) {
   return cpdf_drawEndExtended(pdf, range, underneath, bates, filename);
 }
 
@@ -1445,7 +1263,7 @@ void pycpdf_drawMiter(double m) {
   return cpdf_drawMiter(m);
 }
 
-void pycpdf_drawDash(char* description) {
+void pycpdf_drawDash(char *description) {
   return cpdf_drawDash(description);
 }
 
@@ -1485,35 +1303,35 @@ void pycpdf_drawXObjBBox(double x, double y, double w, double h) {
   return cpdf_drawXObjBBox(x, y, w, h);
 }
 
-void pycpdf_drawXObj(char* name) {
+void pycpdf_drawXObj(char *name) {
   return cpdf_drawXObj(name);
-}
-
-void pycpdf_drawUse(char* name) {
-  return cpdf_drawUse(name);
 }
 
 void pycpdf_drawEndXObj() {
   return cpdf_drawEndXObj();
 }
 
-void pycpdf_drawJPEG(char* name, char* fontname) {
-  return cpdf_drawJPEG(name, fontname);
+void pycpdf_drawUse(char *name) {
+  return cpdf_drawUse(name);
 }
 
-void pycpdf_drawJPEGMemory(char* name, void* data, int len) {
-  return cpdf_drawJPEGMemory(name, data, len);
+void pycpdf_drawJPEG(char *name, char *filename) {
+  return cpdf_drawJPEG(name, filename);
 }
 
-void pycpdf_drawPNG(char* name, char* fontname) {
-  return cpdf_drawPNG(name, fontname);
+void pycpdf_drawJPEGMemory(char *name, void *data, int length) {
+  return cpdf_drawJPEGMemory(name, data, length);
 }
 
-void pycpdf_drawPNGMemory(char* name, void* data, int len) {
+void pycpdf_drawPNG(char *name, char *filename) {
+  return cpdf_drawPNG(name, filename);
+}
+
+void pycpdf_drawPNGMemory(char *name, void *data, int len) {
   return cpdf_drawPNGMemory(name, data, len);
 }
 
-void pycpdf_drawImage(char* name) {
+void pycpdf_drawImage(char *name) {
   return cpdf_drawImage(name);
 }
 
@@ -1533,19 +1351,19 @@ void pycpdf_drawET() {
   return cpdf_drawET();
 }
 
-void pycpdf_drawFont(char* name) {
-  return cpdf_drawFont(name);
+void pycpdf_drawFont(char *fontname) {
+  return cpdf_drawFont(fontname);
 }
 
 void pycpdf_drawFontSize(double n) {
   return cpdf_drawFontSize(n);
 }
 
-void pycpdf_drawText(char* text) {
+void pycpdf_drawText(char *text) {
   return cpdf_drawText(text);
 }
 
-void pycpdf_drawSText(char* text) {
+void pycpdf_drawSText(char *text) {
   return cpdf_drawSText(text);
 }
 
@@ -1584,32 +1402,40 @@ void pycpdf_drawNewPage() {
 
 /* CHAPTER 19. Miscellaneous */
 
-void pycpdf_draft(int pdf, int r, int boxes) {
-  return cpdf_draft(pdf, r, boxes);
+void pycpdf_draft(int pdf, char *range, int boxes) {
+  return cpdf_draft(pdf, range, boxes);
 }
 
-void pycpdf_removeAllText(int pdf, int r) {
-  return cpdf_removeAllText(pdf, r);
+void pycpdf_removeAllText(int pdf, char *range) {
+  return cpdf_removeAllText(pdf, range);
 }
 
-void pycpdf_blackText(int pdf, int r) {
-  return cpdf_blackText(pdf, r);
+void pycpdf_blackText(int pdf, char *range) {
+  return cpdf_blackText(pdf, range);
 }
 
-void pycpdf_blackLines(int pdf, int r) {
-  return cpdf_blackLines(pdf, r);
+void pycpdf_blackLines(int pdf, char *range) {
+  return cpdf_blackLines(pdf, range);
 }
 
-void pycpdf_blackFills(int pdf, int r) {
-  return cpdf_blackFills(pdf, r);
+void pycpdf_blackFills(int pdf, char *range) {
+  return cpdf_blackFills(pdf, range);
 }
 
-void pycpdf_thinLines(int pdf, int r, double linewidth) {
-  return cpdf_thinLines(pdf, r, linewidth);
+void pycpdf_revealText(int pdf, char *range) {
+  return cpdf_revealText(pdf, range);
 }
 
-void pycpdf_copyId(int pdf, int pdf2) {
-  return cpdf_copyId(pdf, pdf2);
+void* pycpdf_getSpotColours(int pdf, int *n) {
+  return cpdf_getSpotColours(pdf, n);
+}
+
+void pycpdf_thinLines(int pdf, char *range, double min_thickness) {
+  return cpdf_thinLines(pdf, range, min_thickness);
+}
+
+void pycpdf_copyId(int from_, int to) {
+  return cpdf_copyId(from_, to);
 }
 
 void pycpdf_removeId(int pdf) {
@@ -1620,16 +1446,16 @@ void pycpdf_setVersion(int pdf, int version) {
   return cpdf_setVersion(pdf, version);
 }
 
-void pycpdf_setFullVersion(int pdf, int major, int minor) {
-  return cpdf_setFullVersion(pdf, major, minor);
+void pycpdf_setFullVersion(int pdf, int major_version, int minor_version) {
+  return cpdf_setFullVersion(pdf, major_version, minor_version);
 }
 
 void pycpdf_removeDictEntry(int pdf, char *key) {
   return cpdf_removeDictEntry(pdf, key);
 }
 
-void pycpdf_removeDictEntrySearch(int pdf, char *key, char *searchterm) {
-  return cpdf_removeDictEntrySearch(pdf, key, searchterm);
+void pycpdf_removeDictEntrySearch(int pdf, char *key, char *seachterm) {
+  return cpdf_removeDictEntrySearch(pdf, key, seachterm);
 }
 
 void pycpdf_replaceDictEntry(int pdf, char *key, char *newvalue) {
@@ -1640,19 +1466,165 @@ void pycpdf_replaceDictEntrySearch(int pdf, char *key, char *newvalue, char *sea
   return cpdf_replaceDictEntrySearch(pdf, key, newvalue, searchterm);
 }
 
-void pycpdf_removeClipping(int pdf, int r) {
-  return cpdf_removeClipping(pdf, r);
+void* pycpdf_getDictEntries(int pdf, char *key, int *length) {
+  return cpdf_getDictEntries(pdf, key, length);
+}
+
+void pycpdf_removeClipping(int pdf, char *range) {
+  return cpdf_removeClipping(pdf, range);
+}
+
+void pycpdf_removeJavaScript(int pdf) {
+  return cpdf_removeJavaScript(pdf);
+}
+
+void pycpdf_removeArticleThreads(int pdf) {
+  return cpdf_removeArticleThreads(pdf);
+}
+
+void pycpdf_removePagePiece(int pdf) {
+  return cpdf_removePagePiece(pdf);
+}
+
+void pycpdf_removeSearchIndex(int pdf) {
+  return cpdf_removeSearchIndex(pdf);
+}
+
+void pycpdf_removeOutputIntents(int pdf) {
+  return cpdf_removeOutputIntents(pdf);
+}
+
+void pycpdf_removeWebCapture(int pdf) {
+  return cpdf_removeWebCapture(pdf);
+}
+
+void pycpdf_removeProcsets(int pdf) {
+  return cpdf_removeProcsets(pdf);
+}
+
+void pycpdf_removeAcroForm(int pdf) {
+  return cpdf_removeAcroForm(pdf);
+}
+
+void pycpdf_removeThumbnails(int pdf) {
+  return cpdf_removeThumbnails(pdf);
+}
+
+void pycpdf_removePageComments(int pdf) {
+  return cpdf_removePageComments(pdf);
+}
+
+int pycpdf_containsJavaScript(int pdf) {
+  return cpdf_containsJavaScript(pdf);
+}
+
+void pycpdf_sanitize(int pdf) {
+  return cpdf_sanitize(pdf);
+}
+
+void pycpdf_removeMarkedContent(int pdf, char *range) {
+  return cpdf_removeMarkedContent(pdf, range);
+}
+
+void* pycpdf_getObjJSON(int pdf, char *objspec, int *length) {
+  return cpdf_getObjJSON(pdf, objspec, length);
+}
+
+void pycpdf_replaceObj(int pdf, char *chain, char *json) {
+  return cpdf_replaceObj(pdf, chain, json);
+}
+
+void pycpdf_removeObj(int pdf, char *objnum) {
+  return cpdf_removeObj(pdf, objnum);
+}
+
+void* pycpdf_extractStream(int pdf, char *objspec, int decompress, int *length) {
+  return cpdf_extractStream(pdf, objspec, decompress, length);
+}
+
+void pycpdf_replaceStream(int pdf, char *objspec, char *filename) {
+  return cpdf_replaceStream(pdf, objspec, filename);
 }
 
 
-void *getDictEntriesData;
+/* CHAPTER 20. Accessibility (PDF/UA) */
 
-void *pycpdf_getDictEntries(int pdf, char *key, int *length) {
-  getDictEntriesData = cpdf_getDictEntries(pdf, key, length);
-  return getDictEntriesData;
+void* pycpdf_verifyJSON(int pdf, char *test, int *length) {
+  return cpdf_verifyJSON(pdf, test, length);
 }
 
-void pycpdf_getDictEntriesFree(void) {
-  free(getDictEntriesData);
-  return;
+void pycpdf_markAs(int pdf, int subformat) {
+  return cpdf_markAs(pdf, subformat);
 }
+
+void pycpdf_removeMark(int pdf) {
+  return cpdf_removeMark(pdf);
+}
+
+void* pycpdf_extractStructTree(int pdf, int *length) {
+  return cpdf_extractStructTree(pdf, length);
+}
+
+void pycpdf_replaceStructTree(int pdf, void *data, int length) {
+  return cpdf_replaceStructTree(pdf, data, length);
+}
+
+void pycpdf_removeStructTree(int pdf) {
+  return cpdf_removeStructTree(pdf);
+}
+
+void pycpdf_markAsArtifact(int pdf) {
+  return cpdf_markAsArtifact(pdf);
+}
+
+
+/* CHAPTER 21. Redaction */
+
+void pycpdf_redactReset() {
+  return cpdf_redactReset();
+}
+
+void pycpdf_redactSetSpecs(char *text, char *images, char *inline_images, char *vectors, char *annotations) {
+  return cpdf_redactSetSpecs(text, images, inline_images, vectors, annotations);
+}
+
+void pycpdf_redactSetLinkSpecs(char *bookmarks, char *links, char *structure) {
+  return cpdf_redactSetLinkSpecs(bookmarks, links, structure);
+}
+
+void pycpdf_redactSetAppearance(int show, double r, double g, double b, int outline, double opacity, double linewidth, int underneath) {
+  return cpdf_redactSetAppearance(show, r, g, b, outline, opacity, linewidth, underneath);
+}
+
+void pycpdf_redactSetInvert(int invert) {
+  return cpdf_redactSetInvert(invert);
+}
+
+void pycpdf_redactSetApplyAppearance(int b) {
+  return cpdf_redactSetApplyAppearance(b);
+}
+
+void pycpdf_redactSetSanitize(int b) {
+  return cpdf_redactSetSanitize(b);
+}
+
+void pycpdf_redactPages(int pdf, char *range) {
+  return cpdf_redactPages(pdf, range);
+}
+
+void pycpdf_redactShape(int pdf, char *range, char *rectangles) {
+  return cpdf_redactShape(pdf, range, rectangles);
+}
+
+void pycpdf_redactApply(int pdf, char *range) {
+  return cpdf_redactApply(pdf, range);
+}
+
+void pycpdf_redactApplyType(int pdf, char *range, char *subtype) {
+  return cpdf_redactApplyType(pdf, range, subtype);
+}
+
+void pycpdf_showBoundingBoxes(int pdf, char *range) {
+  return cpdf_showBoundingBoxes(pdf, range);
+}
+
